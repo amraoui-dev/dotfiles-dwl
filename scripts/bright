@@ -1,0 +1,4 @@
+#!/bin/sh
+brightnessctl -q set "$1"
+v=$(brightnessctl -m | cut -d, -f4 | tr -d %)
+notify-send -h string:x-canonical-private-synchronous:brightness -h int:value:"$v" "Brightness" "$v%"

@@ -1,0 +1,4 @@
+background-color={background}FF
+text-color={foreground}FF
+border-color={color1}FF
+progress-color=over {color2}FF

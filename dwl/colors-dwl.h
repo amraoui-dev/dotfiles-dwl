@@ -1,0 +1,1 @@
+/home/aliac/.cache/wal/colors-dwl.h

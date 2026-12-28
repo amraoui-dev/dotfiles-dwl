@@ -1,0 +1,7 @@
+#!/bin/sh
+exec 2>/tmp/wmenu.log; set -x
+. "$HOME/.cache/wal/colors.sh"
+exec wmenu-run -b -f "JetBrainsMono Nerd Font 12" \
+  -N "${background#\#}" -n "${foreground#\#}" \
+  -M "${color1#\#}" -m "${background#\#}" \
+  -S "${color1#\#}" -s "${background#\#}"

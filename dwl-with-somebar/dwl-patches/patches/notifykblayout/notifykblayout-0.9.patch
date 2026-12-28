@@ -1,0 +1,82 @@
+From 1a668872ef55c23e177dc2219307498431ec5522 Mon Sep 17 00:00:00 2001
+From: Gioele de Vitti <gioele@devitti.bz>
+Date: Mon, 16 Nov 2026 16:27:06 +0100
+Subject: [PATCH] Add keyboard layout change notification for status bar
+
+---
+ config.def.h |  3 +++
+ dwl.c        | 23 +++++++++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/config.def.h b/config.def.h
+index 13c5322..8d5b443 100644
+--- a/config.def.h
++++ b/config.def.h
+@@ -14,6 +14,9 @@ static const float focuscolor[]            = COLOR(0x005577ff);
+ static const float urgentcolor[]           = COLOR(0xff0000ff);
+ /* This conforms to the xdg-protocol. Set the alpha to zero to restore the old behavior */
+ static const float fullscreen_bg[]         = {0.0f, 0.0f, 0.0f, 1.0f}; /* You can also use glsl colors */
++/* keyboard layout change notification for status bar */
++static const char  kblayout_file[] = "/tmp/dwl-keymap";
++static const char *kblayout_cmd[]  = {"pkill", "-RTMIN+3", "someblocks", NULL};
+ 
+ /* tagging - TAGCOUNT must be no greater than 31 */
+ #define TAGCOUNT (9)
+diff --git a/dwl.c b/dwl.c
+index 4cfd0fd..f097bcc 100644
+--- a/dwl.c
++++ b/dwl.c
+@@ -312,6 +312,7 @@ static void gpureset(struct wl_listener *listener, void *data);
+ static void handlesig(int signo);
+ static void incnmaster(const Arg *arg);
+ static void inputdevice(struct wl_listener *listener, void *data);
++static void notifykblayout(KeyboardGroup *kb);
+ static const Key *keybinding(uint32_t mods, xkb_keysym_t sym);
+ static void keypress(struct wl_listener *listener, void *data);
+ static void keypressmod(struct wl_listener *listener, void *data);
+@@ -1043,6 +1044,8 @@ createkeyboard(struct wlr_keyboard *keyboard)
+ 
+ 	/* Add the new keyboard to the group */
+ 	wlr_keyboard_group_add_keyboard(kb_group->wlr_group, keyboard);
++
++	notifykblayout(kb_group);
+ }
+ 
+ KeyboardGroup *
+@@ -1718,6 +1721,24 @@ inputdevice(struct wl_listener *listener, void *data)
+ 	wlr_seat_set_capabilities(seat, caps);
+ }
+ 
++void
++notifykblayout(KeyboardGroup *kb)
++{
++	/* Save current layout to kblayout_file */
++	FILE *f;
++	unsigned int idx = kb->wlr_group->keyboard.modifiers.group;
++	if (*kblayout_file && (f = fopen(kblayout_file, "w"))) {
++		fputs(xkb_keymap_layout_get_name(kb->wlr_group->keyboard.keymap,
++				idx), f);
++		fclose(f);
++	}
++	/* Run kblayout_cmd */
++	if (kblayout_cmd[0] && fork() == 0) {
++		execvp(kblayout_cmd[0], (char *const *)kblayout_cmd);
++		die("dwl: execvp %s failed:", kblayout_cmd[0]);
++	}
++}
++
+ const Key *
+ keybinding(uint32_t mods, xkb_keysym_t sym)
+ {
+@@ -1804,6 +1825,8 @@ keypressmod(struct wl_listener *listener, void *data)
+ 	/* Send modifiers to the client. */
+ 	wlr_seat_keyboard_notify_modifiers(seat,
+ 			&group->wlr_group->keyboard.modifiers);
++
++	notifykblayout(kb_group);
+ }
+ 
+ int
+-- 
+2.56.1
+
